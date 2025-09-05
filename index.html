@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>庫存盤點系統</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', 'Microsoft JhengHei', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(90deg, #4b6cb7 0%, #182848 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        header h1 {
+            margin-bottom: 10px;
+            font-size: 2.2rem;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-wrap: wrap;
+            padding: 20px;
+        }
+        
+        .input-section {
+            flex: 1;
+            min-width: 300px;
+            padding: 15px;
+        }
+        
+        .inventory-section {
+            flex: 2;
+            min-width: 500px;
+            padding: 15px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card-title {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: #4b6cb7;
+            display: flex;
+            align-items: center;
+        }
+        
+        .card-title i {
+            margin-right: 10px;
+        }
+        
+        .mode-selector {
+            display: flex;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .mode-btn {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            background: #e9ecef;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .mode-btn.active {
+            background: #4b6cb7;
+            color: white;
+        }
+        
+        .mode-btn:first-child {
+            border-right: 1px solid #ddd;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+            position: relative;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+        
+        .input-error {
+            border-color: #dc3545 !important;
+            background-color: #fff5f5;
+        }
+        
+        .error-message {
+            color: #dc3545;
+            font-size: 0.85rem;
+            margin-top: 5px;
+            display: none;
+            position: absolute;
+            bottom: -20px;
+            left: 0;
+            background: #fff;
+            padding: 2px 5px;
+            border-radius: 3px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+        
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn i {
+            margin-right: 8px;
+        }
+        
+        .btn-primary {
+            background: #4b6cb7;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #3a559d;
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        
+        .btn-warning {
+            background: #ffc107;
+            color: black;
+        }
+        
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+        
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+        
+        .btn-info:hover {
+            background: #138496;
+        }
+        
+        .btn-edit {
+            background: #17a2b8;
+            color: white;
+        }
+        
+        .btn-edit:hover {
+            background: #138496;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+        
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .action-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        
+        .btn-increase {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-decrease {
+            background: #ffc107;
+            color: black;
+        }
+        
+        .btn-remove {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-edit-item {
+            background: #17a2b8;
+            color: white;
+        }
+        
+        .btn-edit-item:hover {
+            background: #138496;
+        }
+        
+        .export-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .summary {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        
+        .import-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            background: #28a745;
+            color: white;
+            border-radius: 5px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            display: none;
+            z-index: 1000;
+        }
+        
+        .inventory-comparison {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .comparison-table th {
+            background-color: #e9ecef;
+        }
+        
+        .positive-change {
+            color: #28a745;
+        }
+        
+        .negative-change {
+            color: #dc3545;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+            font-style: italic;
+        }
+        
+        .search-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+        
+        .search-button {
+            white-space: nowrap;
+        }
+        
+        .search-results {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .highlight {
+            background-color: #ffffcc !important;
+        }
+        
+        .edit-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1001;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .edit-modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            width: 400px;
+            max-width: 90%;
+        }
+        
+        .edit-modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 900px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .input-section, .inventory-section {
+                min-width: 100%;
+            }
+            
+            .btn-group {
+                flex-direction: column;
+            }
+            
+            .search-container {
+                flex-direction: column;
+            }
+            
+            .action-buttons {
+                flex-wrap: wrap;
+            }
+            
+            .error-message {
+                position: static;
+                margin-top: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-boxes"></i> 庫存盤點系統</h1>
+        </header>
+        
+        <div class="main-content">
+            <div class="input-section">
+                <div class="card">
+                    <h2 class="card-title"><i class="fas fa-tasks"></i> 操作模式</h2>
+                    <div class="mode-selector">
+                        <button class="mode-btn active" id="addModeBtn">增加庫存</button>
+                        <button class="mode-btn" id="subtractModeBtn">減少庫存</button>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2 class="card-title"><i class="fas fa-pen"></i> 產品輸入</h2>
+                    <div class="form-group">
+                        <label for="barcodeInput">條碼</label>
+                        <input type="text" id="barcodeInput" placeholder="掃描或輸入條碼" autocomplete="off" autofocus>
+                        <div class="error-message" id="barcodeError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="productNameInput">產品名稱</label>
+                        <input type="text" id="productNameInput" placeholder="輸入產品名稱" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label for="quantityInput">數量</label>
+                        <input type="number" id="quantityInput" value="1" min="1">
+                    </div>
+                    <button class="btn btn-success" id="addButton"><i class="fas fa-plus"></i> 添加產品</button>
+                </div>
+                
+                <div class="card">
+                    <h2 class="card-title"><i class="fas fa-search"></i> 條碼搜尋</h2>
+                    <div class="search-container">
+                        <input type="text" id="searchInput" class="search-input" placeholder="輸入條碼進行搜尋...">
+                        <button class="btn btn-info search-button" id="searchButton"><i class="fas fa-search"></i> 搜尋</button>
+                    </div>
+                    <div class="error-message" id="searchError"></div>
+                    <div class="search-results" id="searchResults">
+                        <h3>搜尋結果</h3>
+                        <div id="searchResultContent"></div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2 class="card-title"><i class="fas fa-cog"></i> 數據管理</h2>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="saveButton"><i class="fas fa-save"></i> 保存數據</button>
+                        <button class="btn btn-primary" id="loadButton"><i class="fas fa-folder-open"></i> 載入數據</button>
+                        <button class="btn btn-warning" id="resetButton"><i class="fas fa-trash"></i> 重置數據</button>
+                    </div>
+                    
+                    <div class="import-section">
+                        <div class="form-group">
+                            <label for="fileInput">匯入數據文件 (XLSX, JSON)</label>
+                            <input type="file" id="fileInput" accept=".xlsx,.json">
+                        </div>
+                        <button class="btn btn-primary" id="importButton"><i class="fas fa-file-import"></i> 匯入數據</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="inventory-section">
+                <div class="card">
+                    <h2 class="card-title"><i class="fas fa-clipboard-list"></i> 庫存清單</h2>
+                    <div class="table-responsive">
+                        <table id="inventoryTable">
+                            <thead>
+                                <tr>
+                                    <th>條碼</th>
+                                    <th>產品名稱</th>
+                                    <th>數量</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- 數據將由JavaScript動態生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="summary">
+                        <div>總產品種類: <span id="totalProducts">0</span></div>
+                        <div>總庫存數量: <span id="totalQuantity">0</span></div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2 class="card-title"><i class="fas fa-file-export"></i> 數據導出</h2>
+                    <div class="export-options">
+                        <button class="btn btn-primary" id="exportCSV"><i class="fas fa-file-csv"></i> 導出 CSV</button>
+                        <button class="btn btn-primary" id="exportJSON"><i class="fas fa-file-code"></i> 導出 JSON</button>
+                        <button class="btn btn-primary" id="exportXLSX"><i class="fas fa-file-excel"></i> 導出 XLSX</button>
+                        <button class="btn btn-primary" id="printReport"><i class="fas fa-print"></i> 打印報告</button>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2 class="card-title"><i class="fas fa-clipboard-check"></i> 盤點功能</h2>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="createInventory"><i class="fas fa-plus-circle"></i> 創建盤點記錄</button>
+                        <button class="btn btn-primary" id="compareInventory">比較盤點記錄</button>
+                    </div>
+                    <div id="inventoryHistory">
+                        <h3>盤點記錄</h3>
+                        <ul id="inventoryList">
+                            <!-- 盤點記錄將由JavaScript動態生成 -->
+                        </ul>
+                    </div>
+                    <div class="inventory-comparison" id="inventoryComparison">
+                        <h3>盤點比較結果</h3>
+                        <table class="comparison-table">
+                            <thead>
+                                <tr>
+                                    <th>條碼</th>
+                                    <th>產品名稱</th>
+                                    <th>之前數量</th>
+                                    <th>當前數量</th>
+                                    <th>變化</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- 比較結果將由JavaScript動態生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <!-- 已刪除版權信息 -->
+        </footer>
+    </div>
+
+    <!-- 編輯模態框 -->
+    <div class="edit-modal" id="editModal">
+        <div class="edit-modal-content">
+            <h2 class="card-title"><i class="fas fa-edit"></i> 編輯產品</h2>
+            <div class="form-group">
+                <label for="editBarcode">條碼</label>
+                <input type="text" id="editBarcode" class="form-control">
+            </div>
+            <div class="form-group">
+                <label for="editName">產品名稱</label>
+                <input type="text" id="editName" class="form-control">
+            </div>
+            <div class="form-group">
+                <label for="editQuantity">數量</label>
+                <input type="number" id="editQuantity" class="form-control" min="0">
+            </div>
+            <div class="edit-modal-buttons">
+                <button class="btn btn-danger" id="cancelEdit">取消</button>
+                <button class="btn btn-success" id="saveEdit">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification">
+        操作成功！
+    </div>
+
+    <script>
+        // 初始化庫存數據
+        let inventory = JSON.parse(localStorage.getItem('inventory')) || [];
+        let inventoryHistory = JSON.parse(localStorage.getItem('inventoryHistory')) || null;
+        let currentMode = 'add'; // 'add' 或 'subtract'
+        let currentEditIndex = -1; // 當前編輯的項目索引
+        
+        // DOM元素
+        const addModeBtn = document.getElementById('addModeBtn');
+        const subtractModeBtn = document.getElementById('subtractModeBtn');
+        const addButton = document.getElementById('addButton');
+        const barcodeInput = document.getElementById('barcodeInput');
+        const productNameInput = document.getElementById('productNameInput');
+        const quantityInput = document.getElementById('quantityInput');
+        const saveButton = document.getElementById('saveButton');
+        const loadButton = document.getElementById('loadButton');
+        const resetButton = document.getElementById('resetButton');
+        const importButton = document.getElementById('importButton');
+        const fileInput = document.getElementById('fileInput');
+        const exportCSV = document.getElementById('exportCSV');
+        const exportJSON = document.getElementById('exportJSON');
+        const exportXLSX = document.getElementById('exportXLSX');
+        const printReport = document.getElementById('printReport');
+        const createInventory = document.getElementById('createInventory');
+        const compareInventory = document.getElementById('compareInventory');
+        const tableBody = document.querySelector('#inventoryTable tbody');
+        const totalProductsSpan = document.getElementById('totalProducts');
+        const totalQuantitySpan = document.getElementById('totalQuantity');
+        const inventoryList = document.getElementById('inventoryList');
+        const notification = document.getElementById('notification');
+        const barcodeError = document.getElementById('barcodeError');
+        const inventoryComparison = document.getElementById('inventoryComparison');
+        const searchInput = document.getElementById('searchInput');
+        const searchButton = document.getElementById('searchButton');
+        const searchResults = document.getElementById('searchResults');
+        const searchResultContent = document.getElementById('searchResultContent');
+        const editModal = document.getElementById('editModal');
+        const editBarcode = document.getElementById('editBarcode');
+        const editName = document.getElementById('editName');
+        const editQuantity = document.getElementById('editQuantity');
+        const cancelEdit = document.getElementById('cancelEdit');
+        const saveEdit = document.getElementById('saveEdit');
+        const searchError = document.getElementById('searchError');
+        
+        // 初始化表格和盤點記錄
+        renderTable();
+        renderInventoryHistory();
+        
+        // 設置模式
+        function setMode(mode) {
+            currentMode = mode;
+            if (mode === 'add') {
+                addModeBtn.classList.add('active');
+                subtractModeBtn.classList.remove('active');
+                addButton.innerHTML = '<i class="fas fa-plus"></i> 添加產品';
+                addButton.className = 'btn btn-success';
+            } else {
+                subtractModeBtn.classList.add('active');
+                addModeBtn.classList.remove('active');
+                addButton.innerHTML = '<i class="fas fa-minus"></i> 減少產品';
+                addButton.className = 'btn btn-warning';
+            }
+            
+            // 自動聚焦到條碼輸入框
+            barcodeInput.focus();
+        }
+        
+        // 顯示通知
+        function showNotification(message, isSuccess = true) {
+            notification.textContent = message;
+            notification.style.background = isSuccess ? '#28a745' : '#dc3545';
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+        
+        // 驗證條碼格式（只允許英數字）
+        function validateBarcode(barcode) {
+            return /^[a-zA-Z0-9]*$/.test(barcode);
+        }
+        
+        // 清除錯誤提示和輸入框
+        function clearError(inputElement, errorElement, clearInput = true) {
+            if (clearInput) {
+                inputElement.value = '';
+            }
+            inputElement.classList.remove('input-error');
+            errorElement.style.display = 'none';
+            
+            // 如果是條碼輸入框，重新聚焦
+            if (inputElement === barcodeInput) {
+                setTimeout(() => {
+                    inputElement.focus();
+                }, 300);
+            }
+        }
+        
+        // 初始化模式按鈕事件
+        addModeBtn.addEventListener('click', () => setMode('add'));
+        subtractModeBtn.addEventListener('click', () => setMode('subtract'));
+        
+        // 渲染表格
+        function renderTable() {
+            tableBody.innerHTML = '';
+            let totalQuantity = 0;
+            
+            if (inventory.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `<td colspan="4" class="empty-state">暫無庫存數據</td>`;
+                tableBody.appendChild(row);
+            } else {
+                inventory.forEach((item, index) => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${item.barcode}</td>
+                        <td>${item.name || '<span style="color: #6c757d; font-style: italic;">未命名產品</span>'}</td>
+                        <td>${item.quantity}</td>
+                        <td class="action-buttons">
+                            <button class="action-btn btn-increase" data-index="${index}">+1</button>
+                            <button class="action-btn btn-decrease" data-index="${index}">-1</button>
+                            <button class="action-btn btn-edit-item" data-index="${index}">修改</button>
+                            <button class="action-btn btn-remove" data-index="${index}">刪除</button>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                    totalQuantity += item.quantity;
+                });
+            }
+            
+            totalProductsSpan.textContent = inventory.length;
+            totalQuantitySpan.textContent = totalQuantity;
+            
+            // 添加事件監聽器
+            document.querySelectorAll('.btn-increase').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = this.getAttribute('data-index');
+                    increaseQuantity(index);
+                });
+            });
+            
+            document.querySelectorAll('.btn-decrease').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = this.getAttribute('data-index');
+                    decreaseQuantity(index);
+                });
+            });
+            
+            document.querySelectorAll('.btn-remove').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = this.getAttribute('data-index');
+                    removeItem(index);
+                });
+            });
+            
+            document.querySelectorAll('.btn-edit-item').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = this.getAttribute('data-index');
+                    openEditModal(index);
+                });
+            });
+        }
+        
+        // 打開編輯模態框
+        function openEditModal(index) {
+            currentEditIndex = index;
+            const item = inventory[index];
+            
+            editBarcode.value = item.barcode;
+            editName.value = item.name || '';
+            editQuantity.value = item.quantity;
+            
+            editModal.style.display = 'flex';
+        }
+        
+        // 關閉編輯模態框
+        function closeEditModal() {
+            editModal.style.display = 'none';
+            currentEditIndex = -1;
+        }
+        
+        // 保存編輯
+        function saveEditItem() {
+            const barcode = editBarcode.value.trim();
+            const name = editName.value.trim();
+            const quantity = parseInt(editQuantity.value);
+            
+            if (!barcode) {
+                showNotification('請輸入條碼', false);
+                return;
+            }
+            
+            // 驗證條碼格式
+            if (!validateBarcode(barcode)) {
+                showNotification('條碼只能包含英文字母和數字', false);
+                return;
+            }
+            
+            if (isNaN(quantity) || quantity < 0) {
+                showNotification('請輸入有效的數量', false);
+                return;
+            }
+            
+            // 檢查條碼是否已被其他產品使用
+            if (barcode !== inventory[currentEditIndex].barcode) {
+                const existingIndex = inventory.findIndex(item => item.barcode === barcode);
+                if (existingIndex >= 0 && existingIndex !== currentEditIndex) {
+                    showNotification('條碼已存在於其他產品', false);
+                    return;
+                }
+            }
+            
+            // 更新產品信息
+            inventory[currentEditIndex] = {
+                barcode: barcode,
+                name: name,
+                quantity: quantity
+            };
+            
+            saveInventory();
+            renderTable();
+            closeEditModal();
+            showNotification('產品信息已更新');
+        }
+        
+        // 編輯模態框事件
+        cancelEdit.addEventListener('click', closeEditModal);
+        saveEdit.addEventListener('click', saveEditItem);
+        
+        // 編輯模態框Enter鍵保存
+        editBarcode.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                saveEditItem();
+            }
+        });
+        
+        editName.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                saveEditItem();
+            }
+        });
+        
+        editQuantity.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                saveEditItem();
+            }
+        });
+        
+        // 點擊模態框外部關閉
+        editModal.addEventListener('click', function(e) {
+            if (e.target === editModal) {
+                closeEditModal();
+            }
+        });
+        
+        // 增加數量
+        function increaseQuantity(index) {
+            inventory[index].quantity += 1;
+            saveInventory();
+            renderTable();
+            showNotification('已增加產品數量');
+        }
+        
+        // 減少數量
+        function decreaseQuantity(index) {
+            if (inventory[index].quantity > 1) {
+                inventory[index].quantity -= 1;
+                saveInventory();
+                renderTable();
+                showNotification('已減少產品數量');
+            } else {
+                if (confirm('數量將變為0，是否要刪除此產品?')) {
+                    removeItem(index);
+                }
+            }
+        }
+        
+        // 移除項目
+        function removeItem(index) {
+            inventory.splice(index, 1);
+            saveInventory();
+            renderTable();
+            showNotification('已刪除產品');
+        }
+        
+        // 保存庫存數據
+        function saveInventory() {
+            localStorage.setItem('inventory', JSON.stringify(inventory));
+            if (inventoryHistory) {
+                localStorage.setItem('inventoryHistory', JSON.stringify(inventoryHistory));
+            }
+        }
+        
+        // 添加或減少產品
+        function processProduct() {
+            const barcode = barcodeInput.value.trim();
+            const name = productNameInput.value.trim();
+            const quantity = parseInt(quantityInput.value);
+            
+            if (!barcode) {
+                showNotification('請輸入條碼', false);
+                return;
+            }
+            
+            // 驗證條碼格式
+            if (!validateBarcode(barcode)) {
+                barcodeInput.classList.add('input-error');
+                barcodeError.textContent = '條碼只能包含英文字母和數字';
+                barcodeError.style.display = 'block';
+                
+                // 0.3秒後清除輸入框
+                setTimeout(() => {
+                    clearError(barcodeInput, barcodeError, true);
+                }, 300);
+                
+                // 1秒後清除錯誤提示
+                setTimeout(() => {
+                    barcodeError.style.display = 'none';
+                }, 1000);
+                
+                return;
+            } else {
+                barcodeInput.classList.remove('input-error');
+                barcodeError.style.display = 'none';
+            }
+            
+            if (isNaN(quantity) || quantity < 1) {
+                showNotification('請輸入有效的數量', false);
+                return;
+            }
+            
+            // 檢查是否已存在
+            const existingIndex = inventory.findIndex(item => item.barcode === barcode);
+            
+            if (existingIndex >= 0) {
+                // 根據當前模式更新現有產品數量
+                if (currentMode === 'add') {
+                    inventory[existingIndex].quantity += quantity;
+                    showNotification('已增加現有產品數量');
+                } else {
+                    inventory[existingIndex].quantity = Math.max(0, inventory[existingIndex].quantity - quantity);
+                    showNotification('已減少現有產品數量');
+                    
+                    // 如果數量為0，詢問是否刪除
+                    if (inventory[existingIndex].quantity === 0) {
+                        if (confirm('產品數量已為0，是否要刪除此產品?')) {
+                            removeItem(existingIndex);
+                        }
+                    }
+                }
+                
+                // 如果提供了產品名稱，更新名稱
+                if (name && inventory[existingIndex].name !== name) {
+                    inventory[existingIndex].name = name;
+                }
+            } else {
+                // 添加新產品
+                if (currentMode === 'add') {
+                    inventory.push({
+                        barcode: barcode,
+                        name: name,
+                        quantity: quantity
+                    });
+                    showNotification('已添加新產品');
+                } else {
+                    showNotification('產品不存在，無法減少數量', false);
+                    return;
+                }
+            }
+            
+            saveInventory();
+            renderTable();
+            
+            // 清空輸入
+            barcodeInput.value = '';
+            productNameInput.value = '';
+            quantityInput.value = '1';
+            barcodeInput.focus();
+        }
+        
+        // 添加/減少按鈕事件
+        addButton.addEventListener('click', processProduct);
+        
+        // 條碼輸入自動處理
+        barcodeInput.addEventListener('keydown', function(e) {
+            // 當按下Enter鍵時（條碼槍通常會發送Enter）
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                
+                // 自動處理產品
+                processProduct();
+            }
+        });
+        
+     // 條碼輸入驗證
+barcodeInput.addEventListener('input', function() {
+    if (this.value && !validateBarcode(this.value)) {
+        this.classList.add('input-error');
+        barcodeError.textContent = '條碼只能包含英文字母和數字';
+        barcodeError.style.display = 'block';
+        
+       // 0.3秒後清除輸入框
+                setTimeout(() => {
+                    clearError(barcodeInput, barcodeError, true);
+                }, 300);
+        // 1秒後隱藏錯誤提示
+        setTimeout(() => {
+            barcodeError.style.display = 'none';
+        }, 1000);
+    } else {
+        this.classList.remove('input-error');
+        barcodeError.style.display = 'none';
+    }
+});
+        
+        // 搜索輸入驗證
+        searchInput.addEventListener('input', function() {
+            if (this.value && !validateBarcode(this.value)) {
+                this.classList.add('input-error');
+                searchError.textContent = '條碼只能包含英文字母和數字';
+                searchError.style.display = 'block';
+                
+                // 0.3秒後清除輸入框
+                setTimeout(() => {
+                    clearError(searchInput, searchError, true);
+                }, 300);
+                
+                // 1秒後清除錯誤提示
+                setTimeout(() => {
+                    searchError.style.display = 'none';
+                }, 1000);
+            } else {
+                this.classList.remove('input-error');
+                searchError.style.display = 'none';
+            }
+        });
+        
+        // 保存按鈕
+        saveButton.addEventListener('click', () => {
+            saveInventory();
+            showNotification('數據已保存');
+        });
+        
+        // 載入按鈕
+        loadButton.addEventListener('click', () => {
+            inventory = JSON.parse(localStorage.getItem('inventory')) || [];
+            inventoryHistory = JSON.parse(localStorage.getItem('inventoryHistory')) || null;
+            renderTable();
+            renderInventoryHistory();
+            showNotification('數據已載入');
+        });
+        
+        // 重置按鈕
+        resetButton.addEventListener('click', () => {
+            if (confirm('確定要重置所有數據嗎？此操作無法復原！')) {
+                inventory = [];
+                inventoryHistory = null;
+                saveInventory();
+                renderTable();
+                renderInventoryHistory();
+                inventoryComparison.style.display = 'none';
+                showNotification('數據已重置');
+            }
+        });
+        
+        // 導入數據
+        importButton.addEventListener('click', () => {
+            if (!fileInput.files.length) {
+                showNotification('請選擇要導入的文件', false);
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    // 根據文件類型處理
+                    if (file.name.endsWith('.xlsx')) {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+                        
+                        if (jsonData.length && jsonData[0].hasOwnProperty('條碼') && 
+                            jsonData[0].hasOwnProperty('產品名稱') && jsonData[0].hasOwnProperty('數量')) {
+                            inventory = jsonData.map(item => ({
+                                barcode: item['條碼'].toString(),
+                                name: item['產品名稱'],
+                                quantity: parseInt(item['數量']) || 1
+                            }));
+                            
+                            saveInventory();
+                            renderTable();
+                            showNotification('Excel數據導入成功');
+                        } else if (jsonData.length && jsonData[0].hasOwnProperty('barcode') && 
+                            jsonData[0].hasOwnProperty('name') && jsonData[0].hasOwnProperty('quantity')) {
+                            // 兼容英文欄位名
+                            inventory = jsonData.map(item => ({
+                                barcode: item['barcode'].toString(),
+                                name: item['name'],
+                                quantity: parseInt(item['quantity']) || 1
+                            }));
+                            
+                            saveInventory();
+                            renderTable();
+                            showNotification('Excel數據導入成功');
+                        } else {
+                            showNotification('Excel文件格式不正確', false);
+                        }
+                    } else if (file.name.endsWith('.json')) {
+                        const data = JSON.parse(e.target.result);
+                        if (Array.isArray(data)) {
+                            inventory = data;
+                            saveInventory();
+                            renderTable();
+                            showNotification('JSON數據導入成功');
+                        } else {
+                            showNotification('JSON文件格式不正確', false);
+                        }
+                    } else {
+                        showNotification('不支援的文件格式', false);
+                    }
+                    fileInput.value = '';
+                } catch (error) {
+                    showNotification('文件讀取失敗: ' + error.message, false);
+                }
+            };
+            
+            if (file.name.endsWith('.xlsx')) {
+                reader.readAsArrayBuffer(file);
+            } else {
+                reader.readAsText(file);
+            }
+        });
+        
+        // 導出CSV
+        exportCSV.addEventListener('click', () => {
+            if (inventory.length === 0) {
+                showNotification('沒有數據可導出', false);
+                return;
+            }
+            
+            let csvContent = "條碼,產品名稱,數量\n";
+            inventory.forEach(item => {
+                csvContent += `${item.barcode},${item.name || ''},${item.quantity}\n`;
+            });
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", "庫存數據.csv");
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showNotification('CSV文件已導出');
+        });
+        
+        // 導出JSON
+        exportJSON.addEventListener('click', () => {
+            if (inventory.length === 0) {
+                showNotification('沒有數據可導出', false);
+                return;
+            }
+            
+            const dataStr = JSON.stringify(inventory, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", "庫存數據.json");
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showNotification('JSON文件已導出');
+        });
+        
+        // 導出XLSX
+        exportXLSX.addEventListener('click', () => {
+            if (inventory.length === 0) {
+                showNotification('沒有數據可導出', false);
+                return;
+            }
+            
+            const worksheet = XLSX.utils.json_to_sheet(inventory.map(item => ({
+                '條碼': item.barcode,
+                '產品名稱': item.name || '',
+                '數量': item.quantity
+            })));
+            
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "庫存數據");
+            XLSX.writeFile(workbook, "庫存數據.xlsx");
+            
+            showNotification('Excel文件已導出');
+        });
+        
+        // 打印報告
+        printReport.addEventListener('click', () => {
+            if (inventory.length === 0) {
+                showNotification('沒有數據可打印', false);
+                return;
+            }
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>庫存盤點報告</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 20px; }
+                        h1 { text-align: center; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                        th { background-color: #f2f2f2; }
+                        .summary { margin-top: 20px; padding: 15px; background-color: #f9f9fa; }
+                    </style>
+                </head>
+                <body>
+                    <h1>庫存盤點報告</h1>
+                    <p>生成時間: ${new Date().toLocaleString()}</p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>條碼</th>
+                                <th>產品名稱</th>
+                                <th>數量</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${inventory.map(item => `
+                                <tr>
+                                    <td>${item.barcode}</td>
+                                    <td>${item.name || '未命名產品'}</td>
+                                    <td>${item.quantity}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    <div class="summary">
+                        <p>總產品種類: ${inventory.length}</p>
+                        <p>總庫存數量: ${inventory.reduce((sum, item) => sum + item.quantity, 0)}</p>
+                    </div>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        });
+        
+        // 創建盤點記錄
+        createInventory.addEventListener('click', () => {
+            const timestamp = new Date().toLocaleString();
+            inventoryHistory = {
+                timestamp: timestamp,
+                data: JSON.parse(JSON.stringify(inventory)) // 深拷貝
+            };
+            
+            saveInventory();
+            renderInventoryHistory();
+            showNotification('盤點記錄已創建');
+        });
+        
+        // 渲染盤點記錄
+        function renderInventoryHistory() {
+            inventoryList.innerHTML = '';
+            
+            if (!inventoryHistory) {
+                inventoryList.innerHTML = '<li class="empty-state">暫無盤點記錄</li>';
+                return;
+            }
+            
+            const li = document.createElement('li');
+            li.innerHTML = `
+                <strong>${inventoryHistory.timestamp}</strong>
+                <button class="action-btn" id="viewInventoryBtn">查看</button>
+            `;
+            inventoryList.appendChild(li);
+            
+            // 添加查看按鈕事件
+            const viewButton = li.querySelector('.action-btn');
+            viewButton.addEventListener('click', function() {
+                compareInventoryRecords();
+            });
+        }
+        
+        // 比較盤點記錄
+        function compareInventoryRecords() {
+            if (!inventoryHistory) {
+                showNotification('無效的盤點記錄', false);
+                return;
+            }
+            
+            const historicalData = inventoryHistory.data;
+            const currentData = inventory;
+            
+            // 創建比較結果
+            const comparisonResults = [];
+            
+            // 檢查當前庫存中的項目
+            currentData.forEach(currentItem => {
+                const historicalItem = historicalData.find(item => item.barcode === currentItem.barcode);
+                
+                if (historicalItem) {
+                    // 項目存在於兩個庫存中
+                    comparisonResults.push({
+                        barcode: currentItem.barcode,
+                        name: currentItem.name || '',
+                        previousQuantity: historicalItem.quantity,
+                        currentQuantity: currentItem.quantity,
+                        change: currentItem.quantity - historicalItem.quantity
+                    });
+                } else {
+                    // 新項目
+                    comparisonResults.push({
+                        barcode: currentItem.barcode,
+                        name: currentItem.name || '',
+                        previousQuantity: 0,
+                        currentQuantity: currentItem.quantity,
+                        change: currentItem.quantity
+                    });
+                }
+            });
+            
+            // 檢查歷史庫存中但當前不存在的項目
+            historicalData.forEach(historicalItem => {
+                const existsInCurrent = currentData.some(item => item.barcode === historicalItem.barcode);
+                
+                if (!existsInCurrent) {
+                    // 已刪除的項目
+                    comparisonResults.push({
+                        barcode: historicalItem.barcode,
+                        name: historicalItem.name || '',
+                        previousQuantity: historicalItem.quantity,
+                        currentQuantity: 0,
+                        change: -historicalItem.quantity
+                    });
+                }
+            });
+            
+            // 顯示比較結果
+            displayComparisonResults(comparisonResults, inventoryHistory.timestamp);
+        }
+        
+        // 顯示比較結果
+        function displayComparisonResults(results, timestamp) {
+            const comparisonBody = inventoryComparison.querySelector('tbody');
+            comparisonBody.innerHTML = '';
+            
+            if (results.length === 0) {
+                comparisonBody.innerHTML = '<tr><td colspan="5" class="empty-state">無比較數據</td></tr>';
+            } else {
+                results.forEach(item => {
+                    const row = document.createElement('tr');
+                    const changeClass = item.change > 0 ? 'positive-change' : (item.change < 0 ? 'negative-change' : '');
+                    
+                    row.innerHTML = `
+                        <td>${item.barcode}</td>
+                        <td>${item.name}</td>
+                        <td>${item.previousQuantity}</td>
+                        <td>${item.currentQuantity}</td>
+                        <td class="${changeClass}">${item.change > 0 ? '+' : ''}${item.change}</td>
+                    `;
+                    comparisonBody.appendChild(row);
+                });
+            }
+            
+            inventoryComparison.style.display = 'block';
+            inventoryComparison.querySelector('h3').textContent = `與 ${timestamp} 的比較結果`;
+        }
+        
+        // 比較盤點按鈕事件
+        compareInventory.addEventListener('click', () => {
+            if (!inventoryHistory) {
+                showNotification('沒有可比較的盤點記錄', false);
+                return;
+            }
+            
+            compareInventoryRecords();
+        });
+        
+        // 搜尋功能
+        function searchBarcode() {
+            const searchTerm = searchInput.value.trim();
+            
+            if (!searchTerm) {
+                showNotification('請輸入要搜尋的條碼', false);
+                return;
+            }
+            
+            // 驗證條碼格式
+            if (!validateBarcode(searchTerm)) {
+                searchInput.classList.add('input-error');
+                searchError.textContent = '條碼只能包含英文字母和數字';
+                searchError.style.display = 'block';
+                
+                // 0.3秒後清除輸入框
+                setTimeout(() => {
+                    clearError(searchInput, searchError, true);
+                }, 300);
+                
+                // 1秒後清除錯誤提示
+                setTimeout(() => {
+                    searchError.style.display = 'none';
+                }, 1000);
+                
+                return;
+            } else {
+                searchInput.classList.remove('input-error');
+                searchError.style.display = 'none';
+            }
+            
+            // 搜尋庫存
+            const foundItems = inventory.filter(item => item.barcode === searchTerm);
+            
+            // 顯示搜尋結果
+            if (foundItems.length === 0) {
+                searchResultContent.innerHTML = '<div class="empty-state">未找到匹配的產品</div>';
+            } else {
+                let html = '';
+                foundItems.forEach(item => {
+                    html += `
+                        <div class="search-item" style="padding: 10px; border-bottom: 1px solid #ddd;">
+                            <div><strong>條碼:</strong> ${item.barcode}</div>
+                            <div><strong>產品名稱:</strong> ${item.name || '未命名產品'}</div>
+                            <div><strong>數量:</strong> ${item.quantity}</div>
+                        </div>
+                    `;
+                });
+                searchResultContent.innerHTML = html;
+            }
+            
+            searchResults.style.display = 'block';
+            
+            // 在庫存列表中高亮顯示匹配的項目
+            const rows = tableBody.querySelectorAll('tr');
+            rows.forEach(row => {
+                const barcodeCell = row.querySelector('td:first-child');
+                if (barcodeCell && barcodeCell.textContent === searchTerm) {
+                    row.classList.add('highlight');
+                } else {
+                    row.classList.remove('highlight');
+                }
+            });
+        }
+        
+        // 搜尋按鈕事件
+        searchButton.addEventListener('click', searchBarcode);
+        
+        // 搜尋輸入框回車事件
+        searchInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                searchBarcode();
+            }
+        });
+        
+        // 初始化完成
+        showNotification('庫存盤點系統已就緒');
+        
+        // 自動聚焦到條碼輸入框
+        barcodeInput.focus();
+    </script>
+</body>
+</html>
